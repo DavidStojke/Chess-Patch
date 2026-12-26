@@ -35,16 +35,18 @@ public final class Analysis {
         "com.chess.features.analysis.selfengineless.AnalysisSelfEnginelessActivity",
         "com.chess.features.explorer.GameExplorerActivity",
         "com.chess.features.live.archive.ArchivedLiveGameActivity",
+	"com.chess.features.gameplayv6.LiveGameV6Activity",
         "com.chess.features.versusbots.archive.ArchivedBotGameActivityV2"
     ));
     private static final String REVIEW_SCREEN = "com.chess.gamereview.v2.GameReviewActivity";
     /**
-     * The analysis boards draw chess.com's own eval bar, so they only get the arrows;
-     * Game Review is excluded so move suggestions never show there.
+     * The analysis boards and Game Review draw chess.com's own eval bar, so they only get the arrows;
+     * in a review by Lichess's servers, only on the moves Lichess did not mark.
      */
     private static final Set<String> ARROW_SCREENS = new HashSet<>(Arrays.asList(
         "com.chess.features.analysis.standalone.StandaloneAnalysisActivity",
-        "com.chess.features.analysis.standalonev2.StandaloneAnalysisActivityV2"
+        "com.chess.features.analysis.standalonev2.StandaloneAnalysisActivityV2",
+        REVIEW_SCREEN
     ));
 
     public static final int[] DEPTHS = {14, 18, 22};
@@ -63,7 +65,7 @@ public final class Analysis {
         thread.setPriority(Thread.MIN_PRIORITY);
         return thread;
     });
-    private static final Engine ENGINE = new ApiEngine();
+    private static final Engine ENGINE = new Engine();
     private static final Runnable IDLE = () -> WORKER.execute(ENGINE::quit);
 
     /** The position the board shows now; older searches stop and their results are dropped. */
@@ -101,26 +103,23 @@ public final class Analysis {
         Activity activity = Utils.topActivity();
         if (activity == null) return;
         String name = activity.getClass().getName();
-
-        // Move suggestions should be in the game, NOT in the game review screen
-        if (name.equals(REVIEW_SCREEN) || name.contains("GameReview")) {
-            wanted = null;
-            if (searching) ENGINE.stopSearch();
-            MAIN.post(() -> Arrows.clearEngine(activity.getWindow().getDecorView()));
-            return;
-        }
-
         boolean withBar = SCREENS.contains(name);
+        if (!withBar && !ARROW_SCREENS.contains(name)) return;
         String fen = fen(position);
         if (fen == null) return;
         View decor = activity.getWindow().getDecorView();
-        // In a review by Lichess's servers chess.com shows Lichess's better move on each move Lichess
-        // marked; Stockfish looks at the other positions live.
-        if (name.equals(REVIEW_SCREEN) && GameReview.lichessReview() && GameReview.lichessArrow(fen)) {
-            wanted = null;
-            if (searching) ENGINE.stopSearch();
-            MAIN.post(() -> Arrows.clearEngine(decor));
-            return;
+        if (name.equals(REVIEW_SCREEN)) {
+            // A review already carries its moves, their best replies and its own eval bar, so a live
+            // search on every browsed move only competes with the screen's animations.
+            if (!GameReview.lichessReview()) return;
+            // In a review by Lichess's servers chess.com shows Lichess's better move on each move
+            // Lichess marked; Stockfish looks at the other positions live.
+            if (GameReview.lichessArrow(fen)) {
+                wanted = null;
+                if (searching) ENGINE.stopSearch();
+                MAIN.post(() -> Arrows.clearEngine(decor));
+                return;
+            }
         }
         if (fen.equals(wanted) && wantedScreen.get() == decor) return;
         WeakReference<View> screen = new WeakReference<>(decor);
