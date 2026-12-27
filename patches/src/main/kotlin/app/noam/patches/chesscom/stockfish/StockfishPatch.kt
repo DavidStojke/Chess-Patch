@@ -19,6 +19,7 @@ import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.util.logging.Logger
 import java.util.zip.GZIPInputStream
+import org.w3c.dom.Element
 
 private const val ANALYSIS = "${Constants.EXTENSION_PACKAGE}/stockfish/Analysis;"
 private const val BOARD_STATE = "Lcom/chess/chessboard/vm/movesinput/CBViewModelStateImpl;"
@@ -36,6 +37,7 @@ private const val STOCKFISH_SHA256 = "ffd8fc2004d3d19f9fdab95d84c92709aea92e8d3a
 /** The archive's size: a shorter file is a download that stopped, not a wrong one. */
 private const val STOCKFISH_ARCHIVE_SIZE = 80_233_187L
 private val STOCKFISH_FILE = "morphe-stockfish-19-${STOCKFISH_SHA256.take(16)}"
+private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
 private const val CACHE_FOLDER = ".morphe"
 private const val STOCKFISH_FOLDER = "stockfish"
 
@@ -59,6 +61,12 @@ val stockfishResourcePatch = resourcePatch(
         val target = get("lib/arm64-v8a/libstockfish.so")
         target.parentFile.mkdirs()
         engine.copyTo(target, overwrite = true)
+
+        document("AndroidManifest.xml").use { document ->
+            val application = document.getElementsByTagName("application").item(0) as? Element
+                ?: throw PatchException("The manifest has no application element")
+            application.setAttributeNS(ANDROID_NAMESPACE, "android:extractNativeLibs", "true")
+        }
     }
 }
 
