@@ -39,7 +39,7 @@ private val STOCKFISH_FILE = "morphe-stockfish-19-${STOCKFISH_SHA256.take(16)}"
 private const val CACHE_FOLDER = ".morphe"
 private const val STOCKFISH_FOLDER = "stockfish"
 
-private val stockfishResourcePatch = resourcePatch(
+val stockfishResourcePatch = resourcePatch(
     description = "Adds the official Stockfish 19 to the app's native libraries, downloaded (80 MB) from " +
         "Stockfish's GitHub while patching. The download is kept between patch runs.",
 ) {
@@ -422,7 +422,7 @@ val stockfishPatch = bytecodePatch(
 ) {
     compatibleWith(Constants.COMPATIBILITY)
 
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, stockfishResourcePatch)
 
     execute {
         markFeaturePatched("stockfishPatched")
