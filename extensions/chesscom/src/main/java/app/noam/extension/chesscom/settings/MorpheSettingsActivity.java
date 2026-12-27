@@ -490,6 +490,8 @@ public final class MorpheSettingsActivity extends Activity {
         for (int i = 0; i < depths.length; i++) depths[i] = Analysis.DEPTH_NAMES[i] + " (" + Analysis.DEPTHS[i] + ")";
         list.addView(segments(depths, Analysis.depthIndex(), Analysis::setDepthIndex), cardParams());
 
+        list.addView(caption(engineStatus()));
+
         list.addView(header("API"));
         int providerIndex = ApiEngine.getProviderIndex();
         list.addView(segments(ApiEngine.PROVIDER_NAMES, providerIndex, index -> {
@@ -509,7 +511,9 @@ public final class MorpheSettingsActivity extends Activity {
             });
         }));
 
-        list.addView(caption("Stockfish draws its arrows on finished games, the analysis boards, the game "
+        list.addView(caption("When the phone's Stockfish is in the app, arrows and the eval bar are worked out on "
+            + "the phone, and the API below is used only when it is missing. "
+            + "Stockfish draws its arrows on finished games, the analysis boards, the game "
             + "explorer and Game Review; in a review by Lichess, on the moves Lichess didn't mark. Its eval "
             + "bar only shows where chess.com has none, so Game Review and the analysis board keep chess.com's "
             + "own. It never shows while a game is being played or in puzzles. Deeper searches take longer and "
@@ -1661,6 +1665,14 @@ public final class MorpheSettingsActivity extends Activity {
         divider.setLayoutParams(params);
         divider.setBackgroundColor(lineColor);
         return divider;
+    }
+
+    /** Which engine the arrows and eval bar use: the same check the engine makes when it starts. */
+    private String engineStatus() {
+        boolean phone = new java.io.File(getApplicationInfo().nativeLibraryDir, "libstockfish.so").canExecute();
+        return phone
+            ? "Engine in use: the phone's own Stockfish, offline."
+            : "Engine in use: the cloud API. The phone's Stockfish is not in this app.";
     }
 
     private TextView caption(String value) {
